@@ -1,0 +1,5 @@
+# AIselfagent core has ZERO third-party dependencies (Python standard library only).
+# This file is intentionally empty so `pip install -r requirements.txt` is a no-op.
+#
+# Training dependencies are separate:
+#   pip install -r requirements-training.txt

@@ -1,0 +1,29 @@
+AIselfagent - Third-party credits
+=================================
+
+This project stands on the shoulders of others. The following ideas and code
+patterns were studied and adapted; their source projects remain the property
+of their respective authors.
+
+Agent S3 (https://github.com/simular-ai/Agent-S)
+    The "describe first, then resolve coordinates" grounding approach used by
+    app/grounding.py was inspired by the S3 agent's grounding/ACI design.
+    The upstream source is NOT bundled in this repository.
+
+OpenAI-compatible tool calling
+    Native function calling follows the OpenAI `tools` / `tool_calls` convention.
+
+Qwen / Qwen2.5 (Alibaba Cloud)
+    Default LoRA base models in the training catalog are Qwen-family models.
+    They are downloaded by the user at runtime, not redistributed here.
+
+Model providers
+    DeepSeek, Zhipu, Agnes, AMD, OpenRouter, Ollama and LM Studio are external
+    services/tools. AIselfagent only talks to their APIs; it does not include
+    their models or credentials.
+
+Python standard library + Pillow for local desktop automation.
+On Linux, desktop control uses xdotool / wmctrl / xclip, which the user installs.
+
+No API keys, browser profiles, cookies or session databases are included in
+this repository. They are excluded by .gitignore and remain local only.

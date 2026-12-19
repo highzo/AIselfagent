@@ -1,0 +1,38 @@
+# ---- 本机数据与凭据（绝不进版本库）----
+data/
+logs/
+out/
+workspace/
+reference/
+release-linux/
+tools/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.tar.gz
+*.zip
+*.log
+.env
+*.pem
+*.key
+api_keys*.json
+
+# ---- 训练环境 / 产物 ----
+training/.venv/
+training/output/
+training/logs/
+training/setup.log
+training/setup-state.json
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# ---- 编辑器 / 系统 ----
+.DS_Store
+Thumbs.db
+*.tmp
+_*.txt

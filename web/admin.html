@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>管理台 · AIselfagent</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{
+  --paper:#f7f6f2; --panel:#fff; --panel-2:#fbfaf7;
+  --ink:#1f1e1c; --ink-2:#3c3a35; --muted:#726e66; --faint:#9a958a;
+  --line:#e5e1d8; --line-2:#eeebe3;
+  --accent:#c2603f; --accent-2:#a94f31; --accent-soft:#f8eae3;
+  --sage:#5f7a6a; --sage-soft:#e9efe9; --danger:#b4442f; --danger-soft:#f8e6e1;
+  --blue:#3d6b8f; --blue-soft:#e8eff4;
+  --radius:16px; --radius-sm:10px;
+  --shadow:0 1px 2px rgba(31,30,28,.04), 0 10px 34px rgba(31,30,28,.07);
+  --shadow-sm:0 1px 2px rgba(31,30,28,.05);
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,textarea,select{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.hidden{display:none!important}
+.mono{font-family:var(--mono);font-size:12.5px}
+
+/* ---------------- 登录 / 首次改密 ---------------- */
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(1200px 600px at 50% -10%,#efece3 0%,var(--paper) 60%)}
+.card{width:100%;max-width:398px;background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);padding:26px 26px 22px}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:var(--paper);
+  display:grid;place-items:center;font-weight:700;font-size:18px;letter-spacing:-.5px;margin-bottom:14px}
+.card h1{margin:0 0 4px;font-size:19px;font-weight:650;letter-spacing:-.2px}
+.card .sub{margin:0 0 20px;font-size:12.5px;color:var(--muted)}
+label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.field{display:block;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--panel-2);outline:0;margin-bottom:14px;transition:border-color .14s,box-shadow .14s}
+.field:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 15px;
+  border-radius:11px;font-size:13.5px;font-weight:600;border:1px solid var(--line);
+  background:var(--panel);transition:transform .14s,box-shadow .14s,background .14s}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.accent:hover{background:var(--accent-2)}
+.btn.danger{color:var(--danger);border-color:#ebd3cc;background:#fff}
+.btn.danger:hover{background:var(--danger-soft)}
+.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:8px}
+.btn.block{width:100%}
+.note{margin-top:14px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);
+  color:#8b3f27;font-size:12.5px;line-height:1.55}
+.err{margin-top:12px;font-size:12.5px;color:var(--danger);min-height:18px}
+.hint{font-size:12px;color:var(--faint);margin-top:10px}
+
+/* ---------------- 主界面 ---------------- */
+.top{position:sticky;top:0;z-index:20;background:rgba(247,246,242,.94);
+  backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px}
+.brand .mark{width:32px;height:32px;font-size:15px;border-radius:10px;margin:0}
+.brand h1{margin:0;font-size:15.5px;font-weight:650}
+.brand p{margin:0;font-size:11.5px;color:var(--faint)}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);
+  background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--sage)}
+main{max-width:1180px;margin:0 auto;padding:22px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 16px;box-shadow:var(--shadow-sm)}
+.kpi span{display:block;font-size:12px;color:var(--muted)}
+.kpi b{display:block;font-size:24px;font-weight:660;letter-spacing:-.6px;line-height:1.35}
+.kpi small{display:block;font-size:11.5px;color:var(--faint);line-height:1.4}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow-sm);overflow:hidden}
+.panel h2{margin:0;padding:13px 16px;font-size:13.5px;font-weight:640;border-bottom:1px solid var(--line-2);
+  display:flex;align-items:center;gap:8px}
+.panel h2 em{font-style:normal;font-weight:500;font-size:11.5px;color:var(--faint);margin-left:auto}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;padding:13px 16px;font-size:13px}
+.kv dt{color:var(--muted);white-space:nowrap}
+.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+.tab{padding:7px 14px;border-radius:999px;font-size:13px;color:var(--muted);border:1px solid transparent}
+.tab.on{background:var(--ink);color:var(--paper)}
+.toolbar{display:flex;gap:10px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line-2);flex-wrap:wrap}
+.search{flex:1;min-width:180px;display:flex;align-items:center;gap:8px;background:var(--panel-2);
+  border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+.search input{border:0;outline:0;background:none;width:100%;font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11.5px;font-weight:600;color:var(--faint);text-align:left;padding:9px 12px;
+  border-bottom:1px solid var(--line-2);white-space:nowrap;background:var(--panel-2)}
+th.num{text-align:right}
+td{padding:10px 12px;border-bottom:1px solid var(--line-2);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fcfbf8}
+.name{font-weight:600}
+.repo{font-family:var(--mono);font-size:11.5px;color:var(--blue);word-break:break-all}
+.mut{color:var(--muted);font-size:12px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.off{opacity:.5}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;
+  background:var(--sage-soft);color:var(--sage);border:1px solid #dbe5dd}
+.badge.off2{background:var(--danger-soft);color:var(--danger);border-color:#f0d8d1}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.empty{padding:32px 16px;text-align:center;color:var(--faint);font-size:13px}
+
+/* ---------------- 弹层 ---------------- */
+.mask{position:fixed;inset:0;background:rgba(31,30,28,.34);display:grid;place-items:center;
+  z-index:50;padding:20px}
+.modal{width:100%;max-width:520px;background:var(--panel);border-radius:var(--radius);
+  box-shadow:0 20px 60px rgba(20,18,15,.24);padding:22px}
+.modal h3{margin:0 0 14px;font-size:16px}
+.modal textarea.field{min-height:74px;resize:vertical}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:6px}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;
+  background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:999px;font-size:13px;
+  box-shadow:var(--shadow);transition:.22s;z-index:80;pointer-events:none;max-width:88vw}
+#toast.on{transform:translate(-50%,0);opacity:1}
+#toast.bad{background:var(--danger)}
+</style>
+</head>
+<body>
+
+<!-- ============ 登录 ============ -->
+<div class="gate" id="gate">
+  <div class="card">
+    <div class="mark">A</div>
+    <h1 id="gateTitle">管理台</h1>
+    <p class="sub" id="gateSub">AIselfagent · 技能市场与运行状态</p>
+
+    <form id="loginForm">
+      <label for="lgUser">账号</label>
+      <input class="field" id="lgUser" autocomplete="username" value="highzo" spellcheck="false">
+      <label for="lgPass">密码</label>
+      <input class="field" id="lgPass" type="password" autocomplete="current-password" placeholder="首次为 highzo123">
+      <button class="btn primary block" type="submit" id="lgBtn">进后台</button>
+      <p class="hint">只能站长一个人用。密码错 5 次锁 10 分钟。</p>
+      <div class="err" id="lgErr"></div>
+    </form>
+
+    <form id="pwForm" class="hidden">
+      <div class="note" id="pwNote">这次登录用的是内置密码，先改成你自己的。改完才能用后台。</div>
+      <label for="pwOld">当前密码</label>
+      <input class="field" id="pwOld" type="password" autocomplete="current-password">
+      <label for="pwNew">新密码</label>
+      <input class="field" id="pwNew" type="password" autocomplete="new-password" placeholder="至少 8 位，别用 12345678">
+      <label for="pwNew2">再输一次</label>
+      <input class="field" id="pwNew2" type="password" autocomplete="new-password">
+      <button class="btn accent block" type="submit" id="pwBtn">改密码并进入</button>
+      <p class="hint">改完会踢掉所有旧登录，包括别的设备。</p>
+      <div class="err" id="pwErr"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<div id="shell" class="hidden">
+  <header class="top">
+    <div class="top-in">
+      <div class="brand">
+        <div class="mark">A</div>
+        <div><h1>管理台</h1><p>aiself.highzo.top</p></div>
+      </div>
+      <div class="spacer"></div>
+      <span class="chip"><i class="dot"></i><span id="whoami">highzo</span></span>
+      <button class="btn sm" id="btnPw">改密码</button>
+      <button class="btn sm danger" id="btnOut">退出</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="kpis" id="kpis"></section>
+
+    <section class="cols">
+      <div class="panel">
+        <h2>这台机器 <em id="ovTime"></em></h2>
+        <dl class="kv" id="ovMachine"></dl>
+      </div>
+      <div class="panel">
+        <h2>模型 <em id="ovModelNote"></em></h2>
+        <dl class="kv" id="ovModel"></dl>
+      </div>
+    </section>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="skills">技能市场</button>
+      <button class="tab" data-tab="events">流水</button>
+      <button class="tab" data-tab="audit">我的操作</button>
+    </div>
+
+    <section class="panel" id="tab-skills">
+      <div class="toolbar">
+        <div class="search">
+          <span class="mut">搜</span>
+          <input id="q" placeholder="名字 / 简介 / 仓库 / 作者">
+        </div>
+        <button class="btn sm" id="btnReload">刷新</button>
+        <span class="mut" id="skillCount"></span>
+      </div>
+      <div style="overflow:auto">
+        <table>
+          <thead><tr>
+            <th>技能</th><th class="num">赞</th><th class="num">装</th>
+            <th class="num">人数</th><th class="num">浏览</th><th>状态</th><th>操作</th>          </tr></thead>
+          <tbody id="skillRows"></tbody>
+        </table>
+      </div>
+      <div class="empty hidden" id="skillEmpty">这里还没有提交。</div>
+    </section>
+
+    <section class="panel hidden" id="tab-events">
+      <div class="toolbar"><span class="mut">最近 100 条提交 / 点赞 / 安装记录</span>
+        <div class="spacer"></div><button class="btn sm" id="btnEvReload">刷新</button></div>
+      <div style="overflow:auto">
+        <table><thead><tr><th>时间</th><th>动作</th><th>技能</th><th>来源 IP</th></tr></thead>
+          <tbody id="evRows"></tbody></table>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="tab-audit">
+      <div class="toolbar"><span class="mut">后台自己的操作留痕（谁在什么时候删了什么）</span>
+        <div class="spacer"></div><button class="btn sm" id="btnAuReload">刷新</button></div>
+      <div style="overflow:auto">
+        <table><thead><tr><th>时间</th><th>动作</th><th>详情</th><th>IP</th></tr></thead>
+          <tbody id="auRows"></tbody></table>
+      </div>
+    </section>
+
+    <p class="hint" style="margin-top:16px">
+      密码存在 <span class="mono">data/admin.json</span>（只存派生值，600 权限）；操作日志在
+      <span class="mono">data/admin-audit.log</span>。忘了密码就在服务器上删掉 admin.json 重启，
+      会回到 highzo / highzo123 并强制改密。
+    </p>
+  </main>
+</div>
+
+<!-- 改密码弹层 -->
+<div class="mask hidden" id="pwMask">
+  <div class="modal">
+    <h3>改密码</h3>
+    <label>当前密码</label><input class="field" id="mOld" type="password" autocomplete="current-password">
+    <label>新密码</label><input class="field" id="mNew" type="password" autocomplete="new-password">
+    <label>再输一次</label><input class="field" id="mNew2" type="password" autocomplete="new-password">
+    <div class="err" id="mErr"></div>
+    <div class="row"><button class="btn" id="mCancel">取消</button>
+      <button class="btn accent" id="mSave">保存</button></div>
+  </div>
+</div>
+
+<!-- 编辑条目 -->
+<div class="mask hidden" id="edMask">
+  <div class="modal">
+    <h3>改条目</h3>
+    <p class="mut" style="margin:-8px 0 14px">改的是我们这边的展示信息，不会动作者的仓库。</p>
+    <label>名字</label><input class="field" id="edName">
+    <label>简介</label><textarea class="field" id="edSummary"></textarea>
+    <label>标签（逗号分隔）</label><input class="field" id="edTags">
+    <label>演示 / 文档地址（可空）</label><input class="field" id="edHomepage" placeholder="https://...">
+    <div class="err" id="edErr"></div>
+    <div class="row"><button class="btn" id="edCancel">取消</button>
+      <button class="btn accent" id="edSave">保存</button></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="/static/admin.js"></script>
+</body>
+</html>

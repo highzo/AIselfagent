@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>技能市场 · AIselfagent</title>
+<meta name="description" content="发布和发现智能体技能。只登记仓库地址，代码仍归作者所有。">
+<style>
+:root{
+  --paper:#f7f6f2; --paper-2:#f0eee7; --panel:#ffffff; --panel-2:#fbfaf7;
+  --ink:#1f1e1c; --ink-2:#3c3a35; --muted:#726e66; --faint:#9a958a;
+  --line:#e5e1d8; --line-2:#eeebe3;
+  --accent:#c2603f; --accent-2:#a94f31; --accent-soft:#f8eae3;
+  --sage:#5f7a6a; --sage-soft:#e9efe9;
+  --blue:#3d6b8f; --blue-soft:#e8eff4;
+  --danger:#b4442f; --danger-soft:#f8e6e1;
+  --radius:16px; --radius-sm:10px;
+  /* 内容宽度：这个站是给人「逛」的，不是读长文的。
+     窄屏留 20px 边距，宽屏最多 1680px —— 再宽一行就太长，眼睛要来回扫。
+     1440 屏上占 94vw ≈ 1354px，远超「至少占屏幕 80%」的要求。 */
+  --w:min(1680px, 94vw);
+  --shadow:0 1px 2px rgba(31,30,28,.04), 0 10px 34px rgba(31,30,28,.07);
+  --shadow-sm:0 1px 2px rgba(31,30,28,.05);
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--paper); color:var(--ink);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,textarea,select{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.hidden{display:none!important}
+
+/* ---------- top ---------- */
+.top{
+  position:sticky; top:0; z-index:20; background:rgba(247,246,242,.92);
+  backdrop-filter:saturate(1.4) blur(10px); border-bottom:1px solid var(--line);
+}
+.top-in{max-width:var(--w);margin:0 auto;padding:16px 22px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.mark{
+  width:36px;height:36px;flex:none;border-radius:11px;background:var(--ink);color:var(--paper);
+  display:grid;place-items:center;font-weight:700;font-size:17px;letter-spacing:-.5px;
+  box-shadow:var(--shadow-sm);
+}
+.brand h1{margin:0;font-size:16.5px;font-weight:650;letter-spacing:-.2px}
+.brand p{margin:0;font-size:11.5px;color:var(--faint);letter-spacing:.2px}
+.spacer{flex:1}
+.kpi{display:flex;gap:14px;font-size:12px;color:var(--muted);white-space:nowrap}
+.kpi b{display:block;font-size:15px;color:var(--ink);font-weight:640;line-height:1.2}
+.btn{
+  display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:11px;
+  font-size:13.5px;font-weight:600;border:1px solid var(--line);background:var(--panel);
+  transition:transform .14s ease, box-shadow .14s ease, background .14s ease;
+}
+.btn:hover{transform:translateY(-1px);box-shadow:var(--shadow-sm)}
+.btn:active{transform:translateY(0)}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn.accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.accent:hover{background:var(--accent-2);border-color:var(--accent-2)}
+/* 整页打开之后总得有条路回去 —— 不能让人只能按浏览器后退 */
+.backbtn{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink-2);
+  font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap;
+}
+.backbtn:hover{background:var(--panel-2);text-decoration:none}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:9px;white-space:nowrap}
+
+/* ---------- search + tabs ---------- */
+.bar{max-width:var(--w);margin:0 auto;padding:18px 22px 0;scroll-margin-top:70px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.search{
+  flex:1;min-width:220px;display:flex;align-items:center;gap:9px;background:var(--panel);
+  border:1px solid var(--line);border-radius:12px;padding:9px 13px;box-shadow:var(--shadow-sm);
+}
+.search input{border:0;outline:0;background:none;width:100%;font-size:14px}
+.search input::placeholder{color:var(--faint)}
+.tabs{display:flex;gap:4px;background:var(--paper-2);border:1px solid var(--line);border-radius:11px;padding:3px}
+.tab{padding:6px 12px;border-radius:8px;font-size:13px;color:var(--muted);font-weight:560}
+.tab.on{background:var(--panel);color:var(--ink);box-shadow:var(--shadow-sm)}
+
+/* ---------- grid ---------- */
+main{max-width:var(--w);margin:0 auto;padding:18px 22px 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{
+  position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px 17px 13px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:9px;
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow);border-color:var(--line-2)}
+.card .rank{
+  position:absolute;top:-9px;left:14px;min-width:26px;height:22px;padding:0 7px;border-radius:7px;
+  background:var(--paper-2);border:1px solid var(--line);color:var(--faint);
+  font:600 11.5px/21px var(--mono);text-align:center;
+}
+.card .rank.top{background:var(--accent);border-color:var(--accent);color:#fff}
+.head{display:flex;align-items:flex-start;gap:9px}
+.name{font-size:15.5px;font-weight:640;letter-spacing:-.2px;line-height:1.35;word-break:break-word}
+.host{
+  flex:none;margin-left:auto;font-size:10.5px;font-weight:650;letter-spacing:.3px;
+  padding:3px 7px;border-radius:6px;background:var(--blue-soft);color:var(--blue);text-transform:uppercase;
+}
+.official{
+  flex:none;font-size:10.5px;font-weight:650;letter-spacing:.2px;white-space:nowrap;
+  padding:3px 7px;border-radius:6px;background:var(--accent-soft);color:var(--accent-2);
+  border:1px solid #eccbbd;
+}
+/* 「收录」比「精选」弱一档：颜色往后退，别跟精选抢眼睛 */
+.picked{
+  flex:none;font-size:10.5px;font-weight:650;letter-spacing:.2px;white-space:nowrap;
+  padding:3px 7px;border-radius:6px;background:var(--sage-soft);color:var(--sage);
+  border:1px solid #d3e0d6;
+}
+.card .catline{display:flex;align-items:center;gap:5px;font-size:11.8px;color:var(--muted)}
+.card .catline .i{font-size:12.5px}
+.summary{color:var(--ink-2);font-size:13.4px;line-height:1.6;margin:0;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11.5px;padding:2px 7px;border-radius:6px;background:var(--paper-2);color:var(--muted);border:1px solid var(--line-2)}
+/* 一行放不下就换行，别把「人在用」三个字挤成两行 —— 窄卡片上那是最难看的地方 */
+.meta{display:flex;align-items:center;gap:10px;row-gap:7px;flex-wrap:wrap;
+  font-size:12px;color:var(--muted);margin-top:auto;padding-top:8px;border-top:1px dashed var(--line)}
+.meta .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:44%}
+.meta .num{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.meta .num b{font-weight:640;color:var(--ink-2);font-variant-numeric:tabular-nums}
+/* 按钮统一占一行、靠右：让每张卡片的高度节奏一致，
+   否则有的卡片按钮在第一行、有的掉到第二行，整行看起来参差不齐。 */
+.acts{display:flex;gap:7px;flex:0 0 100%;margin-left:0;justify-content:flex-end}
+.like{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:9px;
+  border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--muted);background:var(--panel)}
+.like:hover{border-color:var(--accent);color:var(--accent)}
+.like.on{background:var(--accent-soft);border-color:#eccbbd;color:var(--accent-2)}
+
+/* ---------- 官方技能库 · 分类目录 ---------- */
+.lib{max-width:var(--w);margin:0 auto;padding:24px 22px 4px}
+.lib-head{display:flex;align-items:baseline;gap:10px;margin-bottom:3px;flex-wrap:wrap}
+.lib-head h2{margin:0;font-size:17px;font-weight:660;letter-spacing:-.2px}
+.lib-head .badge{font-size:11.5px;font-weight:650;padding:2px 7px;border-radius:6px;
+  background:var(--accent-soft);color:var(--accent-2);border:1px solid #eccbbd}
+.lib-head .n{font-size:12.5px;color:var(--faint)}
+.lib-sub{margin:0 0 14px;font-size:12.8px;color:var(--muted)}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:10px}
+.cat-card{
+  display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:13px 13px 12px;box-shadow:var(--shadow-sm);
+  transition:transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.cat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.cat-card.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.cat-ico{
+  flex:none;width:32px;height:32px;border-radius:9px;background:var(--paper-2);
+  border:1px solid var(--line-2);display:grid;place-items:center;font-size:17px;line-height:1;
+}
+.cat-card.on .cat-ico{background:var(--accent-soft);border-color:#eccbbd}
+.cat-body{min-width:0;flex:1}
+.cat-name{display:flex;align-items:baseline;gap:6px;font-size:13.6px;font-weight:640;
+  letter-spacing:-.1px;line-height:1.3}
+.cat-name em{font-style:normal;font-size:11.5px;font-weight:600;color:var(--faint);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat-desc{margin:4px 0 0;font-size:11.8px;line-height:1.5;color:var(--muted);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---------- 当前筛选 ---------- */
+.scope{max-width:var(--w);margin:0 auto;padding:12px 22px 0;scroll-margin-top:70px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.scope .now{display:none;align-items:center;gap:7px;background:var(--accent-soft);
+  border:1px solid #eccbbd;color:var(--accent-2);border-radius:9px;padding:4px 6px 4px 10px;
+  font-size:12.5px;font-weight:600}
+.scope .now.on{display:inline-flex}
+.scope .now button{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;
+  font-size:13px;line-height:1;color:var(--accent-2);background:rgba(0,0,0,.05)}
+.scope .cnt{font-size:12px;color:var(--faint);margin-left:auto}
+
+/* ---------- empty ---------- */
+.empty{
+  grid-column:1/-1;text-align:center;padding:64px 20px;background:var(--panel);
+  border:1px dashed var(--line);border-radius:var(--radius);color:var(--muted);
+}
+.empty h2{margin:0 0 8px;font-size:17px;color:var(--ink);font-weight:640}
+.empty p{margin:0 0 16px;font-size:13.5px}
+
+/* ---------- pager ---------- */
+.pager{max-width:var(--w);margin:0 auto;padding:6px 22px 10px;display:none;
+  align-items:center;gap:7px;flex-wrap:wrap}
+.pager.on{display:flex}
+.pager .pg{
+  min-width:38px;height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);font-size:13px;font-weight:600;color:var(--ink-2);
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:background .14s ease, border-color .14s ease, transform .14s ease;
+}
+.pager .pg:hover:not(:disabled){background:var(--panel-2);transform:translateY(-1px)}
+.pager .pg:disabled{opacity:.42;cursor:not-allowed}
+.pager .pg.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.pager .gap{color:var(--faint);padding:0 2px;font-size:13px}
+.pager .pginfo{margin-left:auto;font-size:12.4px;color:var(--faint);white-space:nowrap}
+
+/* ---------- guide ---------- */
+.guide{max-width:var(--w);margin:0 auto;padding:0 22px 20px}
+.guide-in{background:var(--panel-2);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.guide h3{margin:0 0 10px;font-size:14.5px;font-weight:640}
+.guide ol{margin:0;padding-left:20px;color:var(--ink-2);font-size:13.4px;line-height:1.85}
+.guide code{font:12.5px var(--mono);background:var(--paper-2);padding:1.5px 5px;border-radius:5px;border:1px solid var(--line-2)}
+.guide pre{margin:9px 0 0;padding:12px 14px;background:#20242c;color:#e6e9ef;border-radius:10px;overflow:auto;font:12.3px/1.65 var(--mono)}
+.guide .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;z-index:60;display:none;align-items:flex-start;justify-content:center;
+  background:rgba(31,30,28,.34);padding:44px 16px;overflow:auto}
+.modal.on{display:flex}
+.sheet{width:100%;max-width:560px;background:var(--panel);border-radius:18px;box-shadow:var(--shadow);
+  border:1px solid var(--line);padding:22px 22px 18px}
+.sheet h2{margin:0 0 4px;font-size:18px;font-weight:650;letter-spacing:-.2px}
+.sheet .sub{margin:0 0 16px;font-size:12.8px;color:var(--muted)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+.field label .req{color:var(--danger)}
+.field input,.field textarea,.field select{
+  width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);
+  outline:0;font-size:13.5px;transition:border-color .15s ease, box-shadow .15s ease;
+}
+.field select{appearance:none;background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239a958a' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;padding-right:30px;cursor:pointer}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);background:var(--panel)}
+.field .hint{font-size:11.8px;color:var(--faint);margin-top:4px;line-height:1.5}
+.field textarea{resize:vertical;min-height:56px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-err{display:none;margin:2px 0 10px;padding:9px 11px;border-radius:9px;background:var(--danger-soft);
+  color:var(--danger);font-size:12.8px;line-height:1.55}
+.form-err.on{display:block}
+.sheet-foot{display:flex;gap:9px;justify-content:flex-end;margin-top:6px}
+
+/* ---------- install sheet ---------- */
+.repo-box{display:flex;gap:8px;align-items:center;background:var(--paper-2);border:1px solid var(--line);
+  border-radius:10px;padding:9px 11px;margin:4px 0 14px}
+.repo-box code{flex:1;font:12.5px var(--mono);word-break:break-all;color:var(--ink-2)}
+.steps{counter-reset:s;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;position:relative;padding:0 0 12px 30px;font-size:13.4px;color:var(--ink-2);line-height:1.65}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;
+  background:var(--ink);color:var(--paper);font:600 11px/20px var(--mono);text-align:center}
+.steps code{font:12.2px var(--mono);background:var(--paper-2);padding:1.5px 5px;border-radius:5px;border:1px solid var(--line-2)}
+.offbox{margin:2px 0 14px;padding:12px 13px;border-radius:11px;background:var(--panel-2);
+  border:1px solid var(--line)}
+.offbox p{margin:0 0 10px;font-size:12.9px;line-height:1.6;color:var(--ink-2)}
+.offout{margin-top:9px;font-size:12.3px;line-height:1.6;color:var(--muted);word-break:break-all}
+.offout b{color:var(--ink-2)}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);z-index:90;
+  background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:11px;font-size:13.2px;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.22s ease}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+footer{max-width:var(--w);margin:0 auto;padding:0 22px 40px;color:var(--faint);font-size:12px}
+@media (max-width:640px){
+  .top-in{padding:12px 14px;gap:10px}
+  .kpi{display:none}
+  .bar,main,.guide,footer{padding-left:14px;padding-right:14px}
+  .grid{grid-template-columns:1fr}
+  .row2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <a class="backbtn" href="/" title="回到工作台">← 工作台</a>
+    <div class="brand">
+      <div class="mark">技</div>
+      <div>
+        <h1>技能市场</h1>
+        <p>发布一个技能，别人的智能体就能学会它</p>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="kpi" id="kpi"></div>
+    <button class="btn accent" id="btnPublish">＋ 发布技能</button>
+  </div>
+</header>
+
+<section class="lib">
+  <div class="lib-head">
+    <h2>技能目录</h2>
+    <span class="badge">精选已核验</span>
+    <span class="n" id="libN"></span>
+  </div>
+  <p class="lib-sub">按分类摆好的开源项目：<b>精选</b>是逐条看过仓库的，<b>收录</b>来自公开索引。
+    点一个分类只看这一类，点开卡片能装进你的智能体。</p>
+  <div class="cat-grid" id="cats">
+    <div class="cat-card"><div class="cat-ico">⏳</div><div class="cat-body">
+      <div class="cat-name">正在读取目录…</div></div></div>
+  </div>
+</section>
+
+<div class="bar">
+  <div class="search">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a958a" stroke-width="2">
+      <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path>
+    </svg>
+    <input id="q" placeholder="搜技能、标签、作者…" autocomplete="off">
+  </div>
+  <div class="tabs" id="scopes"></div>
+</div>
+
+<div class="scope">
+  <span class="now" id="now"><span id="nowText"></span>
+    <button id="nowClear" title="取消分类筛选">✕</button></span>
+  <div class="tabs" id="sorts"></div>
+  <span class="cnt" id="cnt"></span>
+</div>
+
+<main>
+  <div class="grid" id="list"></div>
+</main>
+
+<div class="pager" id="pager"></div>
+
+<section class="guide">
+  <div class="guide-in">
+    <h3>怎么发布？代码放你自己的仓库，这里只登记地址</h3>
+    <ol>
+      <li>建一个仓库，根目录放 <code>SKILL.md</code>（技能说明和步骤），需要的话再加脚本/模板文件。</li>
+      <li>把它推到 GitHub / Gitee / HuggingFace 都行，公开可访问即可。</li>
+      <li>回到这里点「发布技能」，<b>仓库地址必填</b>，其余按需填。提交后立刻出现在列表里。</li>
+      <li>别人点「安装」，拿走的是你的仓库地址 —— 代码、版本、issue 都还在你那边，我们不改、不托管。</li>
+    </ol>
+    <pre>my-skill/
+├── SKILL.md          # 必须：开头写 name / description，正文写怎么做
+├── scripts/run.py    # 可选：能直接跑的脚本
+└── examples/         # 可选：示例
+
+# 推到 GitHub
+git init &amp;&amp; git add . &amp;&amp; git commit -m "init"
+git branch -M main
+git remote add origin https://github.com/你的名字/my-skill.git
+git push -u origin main</pre>
+    <div class="note">排行怎么算：点赞、下载、使用人数加权后按时间衰减 —— 新项目也能排上来，老项目靠真实使用量站得住。</div>
+    <div class="note">分类是固定的 18 个，发布时必须选一个：目录靠它组织，自己另起一个名字，别人就翻不到你。</div>
+    <div class="note">「官方技能库」是我们逐个核验过仓库可访问、能装能跑的开源项目，共 <b id="guideOff">—</b> 条；
+      官方条目可以一键装，社区条目只给地址，装不装由你自己判断。</div>
+  </div>
+</section>
+
+<footer>只登记索引，不托管代码。仓库内容由作者负责。 <a href="/admin" style="color:var(--faint);margin-left:10px">管理</a></footer>
+
+<!-- 发布 -->
+<div class="modal" id="mPub">
+  <div class="sheet">
+    <h2>发布技能</h2>
+    <p class="sub">提交即上线，不用等审核。仓库地址必须填 —— 我们只记它在哪里。</p>
+    <div class="form-err" id="pubErr"></div>
+    <div class="field">
+      <label>技能名 <span class="req">*</span></label>
+      <input id="fName" maxlength="60" placeholder="例如：发票批量识别">
+    </div>
+    <div class="field">
+      <label>一句话简介 <span class="req">*</span></label>
+      <textarea id="fSummary" maxlength="400" placeholder="它解决什么问题？别人只凭这一句决定要不要点。"></textarea>
+    </div>
+    <div class="field">
+      <label>分类 <span class="req">*</span></label>
+      <select id="fCat"><option value="">选一个分类…</option></select>
+      <div class="hint">目录就是按这个分类排的 —— 选错了，需要它的人翻不到你。</div>
+    </div>
+    <div class="field">
+      <label>仓库地址 <span class="req">*</span></label>
+      <input id="fRepo" placeholder="https://github.com/you/my-skill">
+      <div class="hint">GitHub / Gitee / GitLab / HuggingFace 都行，要具体到某个仓库，不是个人主页。</div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>作者</label>
+        <input id="fAuthor" maxlength="40" placeholder="昵称或 GitHub 用户名">
+      </div>
+      <div class="field">
+        <label>标签</label>
+        <input id="fTags" maxlength="80" placeholder="办公,OCR（逗号分隔，最多 6 个）">
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label>许可</label>
+        <input id="fLicense" maxlength="24" placeholder="MIT / Apache-2.0">
+      </div>
+      <div class="field">
+        <label>版本</label>
+        <input id="fVersion" maxlength="24" placeholder="1.0.0">
+      </div>
+    </div>
+    <div class="field">
+      <label>演示 / 文档地址</label>
+      <input id="fHome" placeholder="https://…（可选）">
+    </div>
+    <div class="field">
+      <label>怎么用</label>
+      <textarea id="fHowto" maxlength="1200" placeholder="装好之后说哪句话会触发它？有什么前提？（可选）"></textarea>
+    </div>
+    <div class="sheet-foot">
+      <button class="btn ghost" data-close="mPub">取消</button>
+      <button class="btn accent" id="btnSubmit">提交并上线</button>
+    </div>
+  </div>
+</div>
+
+<!-- 安装 -->
+<div class="modal" id="mUse">
+  <div class="sheet">
+    <h2 id="useName">安装</h2>
+    <p class="sub" id="useSub">这个技能的代码在作者仓库里，我们只把地址交给你。</p>
+    <div class="repo-box">
+      <code id="useRepo"></code>
+      <button class="btn sm" id="btnCopy">复制</button>
+    </div>
+    <div class="offbox hidden" id="useOfficial">
+      <p>这是<b>官方收录</b>的条目，仓库我们逐条核验过可以访问。一键安装会把它的 SKILL.md
+        读进<b>运行这个页面的那台智能体</b>（也就是你自己这台）。</p>
+      <button class="btn accent" id="btnInstallNow">一键装进这台智能体</button>
+      <div class="offout" id="installOut"></div>
+    </div>
+    <ol class="steps" id="useSteps">
+      <li>复制上面的仓库地址。</li>
+      <li>在你的 AIselfagent 里说：<code>把这个仓库的技能装进来：&lt;地址&gt;</code>，它会读 SKILL.md 并登记。</li>
+      <li>也可以手动 <code>git clone</code> 到 <code>skills/</code> 目录，重启后自动识别。</li>
+    </ol>
+    <div class="sheet-foot">
+      <button class="btn ghost" data-close="mUse">关闭</button>
+      <a class="btn" id="useOpen" target="_blank" rel="noopener">打开发布者仓库</a>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="/static/skills.js"></script>
+</body>
+</html>

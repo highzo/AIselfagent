@@ -1,0 +1,9 @@
+# Install only when you want to train / fine-tune locally.
+# CPU-only example:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install -r requirements-training.txt
+torch>=2.2
+transformers>=4.44
+datasets>=2.20
+peft>=0.12
+accelerate>=0.33
